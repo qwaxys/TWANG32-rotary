@@ -1,4 +1,40 @@
 # TWANG32
+
+## Changed in this fork
+
+This version is played with a rotary encoder instead of the accelerometer and spring. The original README follows below.
+
+**Hardware is now**
+
+- LilyGO TTGO T-Display ESP32 (the built-in screen is not used)
+- Rotary encoder with push button
+- NeoPixel / WS2812B LED strip, up to 288 LEDs
+- Passive piezo buzzer, connected directly without an amplifier
+
+**Pinout is**
+
+| Part | Signal | ESP32 pin |
+|---|---|---|
+| Rotary encoder | A (CLK) | GPIO 22 |
+| Rotary encoder | B (DT) | GPIO 21 |
+| Rotary encoder | Button (SW) | GPIO 17 |
+| Rotary encoder | VCC | 3V3 |
+| Rotary encoder | GND | GND |
+| LED strip | Data | GPIO 27 |
+| LED strip | GND | GND (shared with the strip's power supply) |
+| Piezo buzzer | + | GPIO 25 |
+| Piezo buzzer | - | GND |
+
+**Controls**
+
+- **Turn** the encoder to move
+- **Press** the encoder to attack
+- **Turn** the encoder to leave the screensaver
+
+---
+
+# Original readme:
+
 An ESP32 based, 1D, LED strip, dungeon crawler. inspired by Line Wobbler by Robin B
 
 This was ported from the [TWANG fork](https://github.com/bdring/TWANG) by bdring of [Buildlog.net Blog](http://www.buildlog.net/blog?s=twang)
@@ -20,7 +56,7 @@ This was ported from the [TWANG fork](https://github.com/bdring/TWANG) by bdring
 - All of the Arduino version game features are functional.
 - The game now has a WiFi access port to get game stats. Connect a smartphone or computer to see them.
   - **SSID:** TWANG_AP
-  - **Password:** 12345666
+  - **Password:** 12345678
   - **URL:** 192.168.4.1
 - You can update these settings over WiFi
   - LED Count
