@@ -31,6 +31,28 @@ This version is played with a rotary encoder instead of the accelerometer and sp
 - **Press** the encoder to attack
 - **Turn** the encoder to leave the screensaver
 
+**First-time settings**
+
+Connect to the `TWANG_AP` WiFi network (password `12345678`) and open http://192.168.4.1
+
+- **Audio volume:** set it to 255. The default of 20 is nearly silent on a directly connected buzzer. If you use an amplifier, start low instead.
+- **LED count:** set it to the number of LEDs on your strip (60 to 288). The default is 288, and on a shorter strip you won't see the exit light until you lower it.
+
+**Building**
+
+With [PlatformIO](https://platformio.org/), build and upload with:
+
+```bash
+pio run --target upload
+```
+
+- The code needs version 2.x of the ESP32 Arduino core. `platformio.ini` takes care of this. In the Arduino IDE, install a 2.x version of the ESP32 board package yourself.
+- FastLED is the only library needed. RunningMedian is no longer used.
+
+**Gameplay**
+
+- Conveyors run at half the original speed
+
 ---
 
 # Original readme:
