@@ -46,6 +46,7 @@
 #include "sound.h"
 #include "settings.h"
 #include "wifi_ap.h"
+#include "display.h"
 
 #if defined(FASTLED_VERSION) && (FASTLED_VERSION < 3001000)
 	#error "Requires FastLED 3.1 or later; check github for latest code."
@@ -222,6 +223,7 @@ int lives = LIVES_PER_LEVEL;
 bool lastLevel = false;
 
 int score = 0;
+bool showInfo = false;             // Show how to play on the screen until there is input
 
 #define FASTLED_SHOW_CORE 0  // -- The core to run FastLED.show()
 
@@ -276,6 +278,7 @@ void setup() {
 	settings_init();	// load the user settings from EEPROM
 
 	initEncoder();
+	display_init();
 	
 #ifdef USE_NEOPIXEL
   Serial.print("\r\nCompiled for WS2812B (Neopixel) LEDs");
@@ -330,8 +333,10 @@ void loop() {
       long frameTimer = mm;
       previousMillis = mm;
 
-      if(abs(joystickTilt) > user_settings.joystick_deadzone){
+      if(abs(joystickTilt) > user_settings.joystick_deadzone || joystickWobble >= user_settings.attack_threshold){
             lastInputTime = mm;
+            // input during the game over and startup animations does not hide the text
+            if(stage == PLAY || stage == SCREENSAVER) showInfo = false;
             if(stage == SCREENSAVER){
                 levelNumber = -1;
                 stageStartTime = mm;
@@ -340,6 +345,7 @@ void loop() {
         }else{
             if(lastInputTime+TIMEOUT < mm){        
                 stage = SCREENSAVER;
+                showInfo = true;
             }
         }
 
@@ -426,6 +432,7 @@ void loop() {
 						{
 						FastLED.clear(); 
 						save_game_stats(false);		// boss not killed
+						showInfo = true;
 						
 						// restart from the beginning
 						stage = STARTUP;
@@ -437,6 +444,10 @@ void loop() {
 
       //FastLED.show();
 			FastLEDshowESP32();
+
+			// levelNumber counts from 0 and is only reset when STARTUP ends
+			if (showInfo) display_info();
+			else display_update((stage == STARTUP || levelNumber < 0) ? 1 : levelNumber + 1, score, lives, user_settings.lives_per_level);
 
   }
 
@@ -453,6 +464,7 @@ void loadLevel(){
 	cleanupLevel();    
 	playerAlive = 1;
 	lastLevel = false; // this gets changed on the boss level
+	if (levelNumber == 0) score = 0; // new game, there are no points to lose on the first level
 	
 	/// Defaults...OK to change the following items in the levels below
 	attack_width = DEFAULT_ATTACK_WIDTH; 
@@ -1186,7 +1198,7 @@ void save_game_stats(bool bossKill)
 	user_settings.games_played += 1;
 	user_settings.total_points += score;
 	if (score > user_settings.high_score)
-		user_settings.high_score += score;
+		user_settings.high_score = score;
 	if (bossKill)
 		user_settings.boss_kills += 1;
 	

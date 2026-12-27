@@ -6,7 +6,7 @@ This version is played with a rotary encoder instead of the accelerometer and sp
 
 **Hardware is now**
 
-- LilyGO TTGO T-Display ESP32 (the built-in screen is not used)
+- LilyGO TTGO T-Display ESP32 (the built-in screen shows the level, score and remaining lives)
 - Rotary encoder with push button
 - NeoPixel / WS2812B LED strip, up to 288 LEDs
 - Passive piezo buzzer, connected directly without an amplifier
@@ -29,7 +29,7 @@ This version is played with a rotary encoder instead of the accelerometer and sp
 
 - **Turn** the encoder to move
 - **Press** the encoder to attack
-- **Turn** the encoder to leave the screensaver
+- **Turn or press** the encoder to leave the screensaver
 
 **First-time settings**
 
@@ -47,7 +47,7 @@ pio run --target upload
 ```
 
 - The code needs version 2.x of the ESP32 Arduino core. `platformio.ini` takes care of this. In the Arduino IDE, install a 2.x version of the ESP32 board package yourself.
-- FastLED is the only library needed. RunningMedian is no longer used.
+- FastLED and TFT_eSPI are the only libraries needed. PlatformIO installs them and sets the screen pins; in the Arduino IDE, select the TTGO T-Display setup in TFT_eSPI yourself. RunningMedian is no longer used.
 
 **Gameplay**
 
