@@ -12,7 +12,7 @@
 #define EEPROM_SIZE				   256
 
 // LEDS
-#define NUM_LEDS        144
+#define NUM_LEDS        288
 #define MIN_LEDS				60
 
 

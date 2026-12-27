@@ -32,19 +32,16 @@
 #define VERSION "2018-06-28"
 
 #include <FastLED.h>
-#include<Wire.h>
 #include "Arduino.h"
-#include "RunningMedian.h"
 
 // twang files
 #include "config.h"
-#include "twang_mpu.h"
-#include "enemy.h"
-#include "particle.h"
-#include "spawner.h"
-#include "lava.h"
-#include "boss.h"
-#include "conveyor.h"
+#include "Enemy.h"
+#include "Particle.h"
+#include "Spawner.h"
+#include "Lava.h"
+#include "Boss.h"
+#include "Conveyor.h"
 #include "iSin.h"
 #include "sound.h"
 #include "settings.h"
@@ -55,6 +52,57 @@
 #endif
 
 
+
+// Forward declarations
+void getInput();
+void loadLevel();
+void levelComplete();
+void nextLevel();
+void gameOver();
+void die();
+void tickStartup(long mm);
+void tickEnemies();
+void tickBoss();
+void tickSpawners();
+void tickLava();
+bool tickParticles();
+void tickConveyors();
+void tickComplete(long mm);
+void tickBossKilled(long mm);
+void tickDie(long mm);
+void tickGameover(long mm);
+void tickWin(long mm);
+void drawPlayer();
+void drawExit();
+void drawAttack();
+void drawLives();
+void updateLives();
+void screenSaverTick();
+void spawnEnemy(int pos, int dir, int speed, int wobble);
+void spawnLava(int left, int right, int ontime, int offtime, int offset, int state, float grow, float flow);
+void spawnConveyor(int startPoint, int endPoint, int dir);
+void spawnBoss();
+void moveBoss();
+void cleanupLevel();
+int getLED(int pos);
+bool inLava(int pos);
+void save_game_stats(bool bossKill);
+long map_constrain(long x, long in_min, long in_max, long out_min, long out_max);
+void SFXFreqSweepWarble(int duration, int elapsedTime, int freqStart, int freqEnd, int warble);
+void SFXFreqSweepNoise(int duration, int elapsedTime, int freqStart, int freqEnd, uint8_t noiseFactor);
+void SFXtilt(int amount);
+void SFXattacking();
+void SFXdead();
+void SFXgameover();
+void SFXkill();
+void SFXwin();
+void SFXbosskilled();
+void SFXcomplete();
+void Fire2012();
+void LED_march();
+void random_LED_flashes();
+void sinelon();
+void juggle();
 
 #define DIRECTION            1
 #define USE_GRAVITY          0     // 0/1 use gravity (LED strip going up wall)
@@ -90,11 +138,36 @@ bool attacking = 0;                // Is the attack in progress?
 #define WIN_CLEAR_DURATION 1000
 #define WIN_OFF_DURATION 1200
 
-Twang_MPU accelgyro = Twang_MPU();
 CRGB leds[VIRTUAL_LED_COUNT];
-RunningMedian MPUAngleSamples = RunningMedian(5);
-RunningMedian MPUWobbleSamples = RunningMedian(5);
 iSin isin = iSin();
+
+#define ENC_A   22
+#define ENC_B   21
+#define ENC_SW  17
+
+volatile int encoderDelta = 0;
+volatile int lastEncoded = 0;
+
+void IRAM_ATTR encoderISR() {
+    int a = digitalRead(ENC_A);
+    int b = digitalRead(ENC_B);
+    int encoded = (a << 1) | b;
+    int sum = (lastEncoded << 2) | encoded;
+
+    if (sum == 0b1101 || sum == 0b0100 || sum == 0b0010 || sum == 0b1011) encoderDelta++;
+    if (sum == 0b1110 || sum == 0b0111 || sum == 0b0001 || sum == 0b1000) encoderDelta--;
+
+    lastEncoded = encoded;
+}
+
+void initEncoder() {
+    pinMode(ENC_A, INPUT_PULLUP);
+    pinMode(ENC_B, INPUT_PULLUP);
+    pinMode(ENC_SW, INPUT_PULLUP);
+    lastEncoded = (digitalRead(ENC_A) << 1) | digitalRead(ENC_B);
+    attachInterrupt(digitalPinToInterrupt(ENC_A), encoderISR, CHANGE);
+    attachInterrupt(digitalPinToInterrupt(ENC_B), encoderISR, CHANGE);
+}
 
 //#define JOYSTICK_DEBUG  // comment out to stop serial debugging
 
@@ -201,9 +274,8 @@ void setup() {
 	Serial.print("\r\nTWANG32 VERSION: "); Serial.println(VERSION);	
 	
 	settings_init();	// load the user settings from EEPROM
-	
-	Wire.begin();
-	accelgyro.initialize();
+
+	initEncoder();
 	
 #ifdef USE_NEOPIXEL
   Serial.print("\r\nCompiled for WS2812B (Neopixel) LEDs");
@@ -501,12 +573,12 @@ void loadLevel(){
 		break;
 	case 9:
 		// Conveyor
-		spawnConveyor(100, 600, -6);
+		spawnConveyor(100, 600, -3);
 		spawnEnemy(800, 0, 0, 0);
 		break;
 	case 10:
 		// Conveyor of enemies
-		spawnConveyor(50, 1000, 6);
+		spawnConveyor(50, 1000, 3);
 		spawnEnemy(300, 0, 0, 0);
 		spawnEnemy(400, 0, 0, 0);
 		spawnEnemy(500, 0, 0, 0);
@@ -550,7 +622,7 @@ void loadLevel(){
 		spawnEnemy(500, 1, 5, 250);
 		spawnPool[0].Spawn(1000, 5500, 4, 0, 3000);
 		spawnPool[1].Spawn(0, 5500, 5, 1, 10000);
-		spawnConveyor(100, 900, -4);
+		spawnConveyor(100, 900, -2);
 		break;
 	case 18:
 		// Sin enemy #2 (fast conveyor)
@@ -559,7 +631,7 @@ void loadLevel(){
 		spawnEnemy(500, 1, 5, 250);			
 		spawnPool[0].Spawn(1000, 3000, 4, 0, 3000);
 		spawnPool[1].Spawn(0, 5500, 5, 1, 10000);
-		spawnConveyor(100, 900, -6);
+		spawnConveyor(100, 900, -3);
 		break;
 	case 19: // (don't edit last level)
 		// Boss this should always be the last level			
@@ -1148,45 +1220,16 @@ void screenSaverTick(){
 // ----------- JOYSTICK ------------
 // ---------------------------------
 void getInput(){
-    // This is responsible for the player movement speed and attacking.
-    // You can replace it with anything you want that passes a -90>+90 value to joystickTilt
-    // and any value to joystickWobble that is greater than ATTACK_THRESHOLD (defined at start)
-    // For example you could use 3 momentary buttons:
-        // if(digitalRead(leftButtonPinNumber) == HIGH) joystickTilt = -90;
-        // if(digitalRead(rightButtonPinNumber) == HIGH) joystickTilt = 90;
-        // if(digitalRead(attackButtonPinNumber) == HIGH) joystickWobble = ATTACK_THRESHOLD;
-	int16_t ax, ay, az;
-	int16_t gx, gy, gz;
+    int delta = encoderDelta;
+    encoderDelta = 0;
 
-    accelgyro.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
-		
-		
-		
-    int a = (JOYSTICK_ORIENTATION == 0?ax:(JOYSTICK_ORIENTATION == 1?ay:az))/166;
-    int g = (JOYSTICK_ORIENTATION == 0?gx:(JOYSTICK_ORIENTATION == 1?gy:gz));
-		
-		#ifdef JOYSTICK_DEBUG
-			Serial.print("a:"); Serial.println(a);
-			Serial.print("g:"); Serial.println(g);
-		#endif
-	
-    if(abs(a) < user_settings.joystick_deadzone) a = 0;
-    if(a > 0) a -= user_settings.joystick_deadzone;
-    if(a < 0) a += user_settings.joystick_deadzone;
-    MPUAngleSamples.add(a);
-    MPUWobbleSamples.add(g);
+    joystickTilt = constrain(delta * 30, -90, 90);
 
-    joystickTilt = MPUAngleSamples.getMedian();
-    if(JOYSTICK_DIRECTION == 1) {
-        joystickTilt = 0-joystickTilt;
+    if (digitalRead(ENC_SW) == LOW) {
+        joystickWobble = user_settings.attack_threshold;
+    } else {
+        joystickWobble = 0;
     }
-    joystickWobble = abs(MPUWobbleSamples.getHighest());
-		
-		#ifdef JOYSTICK_DEBUG
-			//Serial.print("tilt:"); Serial.println(joystickTilt);
-			//Serial.print("wobble:"); Serial.println(joystickWobble);
-		#endif
-		
 }
 
 // ---------------------------------
