@@ -63,6 +63,18 @@ void sendStatsPage(WiFiClient client) {
 
 	client.print("<table>");
 
+	client.print("<tr><td>LED Strip Type (restarts the game)</td><td><form><select name='T'>");
+	for (uint8_t i = 0; i < STRIP_TYPE_COUNT; i++) {
+		client.print("<option value='");
+		client.print(i);
+		client.print(i == user_settings.strip_type ? "' selected>" : "'>");
+		client.print(STRIP_NAMES[i]);
+		client.print("</option>");
+	}
+	client.print("</select><input type='submit'></form>");
+	if (restartPending) client.print("Saved, restarting. Reconnect to the WiFi if needed.");
+	client.print("</td></tr>");
+
 
 	client.print("<tr><td>");
 	client.print("LED Count (60-");

@@ -44,6 +44,7 @@
 #include "Conveyor.h"
 #include "iSin.h"
 #include "sound.h"
+#include "strip.h"
 #include "settings.h"
 #include "wifi_ap.h"
 #include "display.h"
@@ -280,15 +281,7 @@ void setup() {
 	initEncoder();
 	display_init();
 	
-#ifdef USE_NEOPIXEL
-  Serial.print("\r\nCompiled for WS2812B (Neopixel) LEDs");
-  FastLED.addLeds<LED_TYPE, DATA_PIN>(leds, MAX_LEDS);
-#endif
-
-#ifdef USE_APA102
-  Serial.print("\r\nCompiled for APA102 (Dotstar) LEDs");
-  FastLED.addLeds<LED_TYPE, DATA_PIN, CLOCK_PIN, LED_COLOR_ORDER>(leds, MAX_LEDS);
-#endif
+	strip_init(user_settings.strip_type, leds);
  
 	FastLED.setBrightness(user_settings.led_brightness);
 	FastLED.setDither(1);
@@ -312,6 +305,7 @@ void loop() {
     
   ap_client_check(); // check for web client
   checkSerialInput();
+  if (restartPending && millis() - restartRequestTime > 1000) ESP.restart(); // gives the web page time to load
 
   if(stage == PLAY){
       if(attacking){

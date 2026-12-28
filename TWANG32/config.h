@@ -38,6 +38,9 @@
 
 #define USE_NEOPIXEL
 
+// USE_NEOPIXEL covers all strips with a single data wire. The exact type is chosen
+// on the web page, see strip.h
+
 // Check to make sure LED choice was done right
 #if !defined(USE_NEOPIXEL) && !defined(USE_APA102)
 	#error "You must have USE_APA102 or USE_NEOPIXEL defined in config.h"

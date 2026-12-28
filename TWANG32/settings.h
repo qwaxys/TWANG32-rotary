@@ -3,6 +3,7 @@
 
 #include <EEPROM.h>
 #include "sound.h"
+#include "strip.h"
 
 // Version 2 adds the number of LEDs
 
@@ -53,6 +54,10 @@ enum ErrorNums{
 
 long lastInputTime = 0;
 
+// A new LED strip type only works after a restart
+bool restartPending = false;
+unsigned long restartRequestTime = 0;
+
 
 //TODO ... move all the settings to this file.
 
@@ -90,6 +95,9 @@ typedef struct {
 	uint32_t total_points;
 	uint16_t high_score;
 	uint16_t boss_kills;
+	
+	// added later, at the end so that older saved settings stay valid
+	uint8_t strip_type;
 	
 }settings_t;
 
@@ -247,6 +255,20 @@ void change_setting(char paramCode, uint16_t newValue)
 			settings_eeprom_write();
 		break;	
 		
+		case 'T': // LED strip type
+			if (newValue >= STRIP_TYPE_COUNT) {
+				Serial.println("Unknown LED strip type");
+				return;
+			}
+			if (newValue != user_settings.strip_type) {
+				user_settings.strip_type = newValue;
+				settings_eeprom_write();
+				restartPending = true;
+				restartRequestTime = millis();
+				Serial.println("Restarting to use the new LED strip type...");
+			}
+		break;
+		
 		default:
 			Serial.print("Command Error: ");
 			Serial.println(readBuffer[0]);
@@ -273,6 +295,8 @@ void reset_settings() {
 	user_settings.audio_volume = DEFAULT_VOLUME;
 	
 	user_settings.lives_per_level = LIVES_PER_LEVEL;
+	
+	user_settings.strip_type = DEFAULT_STRIP_TYPE;
 	
 	user_settings.games_played = 0;
 	user_settings.total_points = 0;
@@ -318,6 +342,13 @@ void show_settings_menu() {
 	Serial.print(user_settings.lives_per_level);
 	Serial.println(" (Lives per Level (3-9))");		
 	
+	Serial.print("T=");
+	Serial.print(user_settings.strip_type);
+	Serial.println(" (LED strip type, restarts the game)");
+	for (uint8_t i = 0; i < STRIP_TYPE_COUNT; i++) {
+		Serial.print("    "); Serial.print(i); Serial.print(" = "); Serial.println(STRIP_NAMES[i]);
+	}
+	
 	Serial.println("\r\n(Send...)");
 	Serial.println("  ? to show current settings");
 	Serial.println("  R to reset everything to defaults)");
@@ -361,6 +392,9 @@ void settings_eeprom_read()	{
 	EEPROM.end();
 	
 	memcpy((char*)&user_settings, temp, sizeof(user_settings));	
+	
+	// settings saved by an older version have no strip type
+	if (user_settings.strip_type >= STRIP_TYPE_COUNT) user_settings.strip_type = DEFAULT_STRIP_TYPE;
 	
 	
 	

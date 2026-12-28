@@ -8,7 +8,7 @@ This version is played with a rotary encoder instead of the accelerometer and sp
 
 - LilyGO TTGO T-Display ESP32 (the built-in screen shows the level, score and remaining lives)
 - Rotary encoder with push button
-- NeoPixel / WS2812B LED strip, up to 288 LEDs
+- NeoPixel / WS2812B LED strip, up to 288 LEDs. Other types with a single data wire, such as SK6812 RGBW, can be selected in the settings
 - Passive piezo buzzer, connected directly without an amplifier
 
 **Pinout is**
@@ -36,6 +36,7 @@ This version is played with a rotary encoder instead of the accelerometer and sp
 Connect to the `TWANG_AP` WiFi network (password `12345678`) and open http://192.168.4.1
 
 - **Audio volume:** set it to 255. The default of 20 is nearly silent on a directly connected buzzer. If you use an amplifier, start low instead.
+- **LED strip type:** the default is a normal RGB strip (WS2812B). Pick yours from the list if the colors are wrong. If only the first pixel is right, you probably have an RGBW strip. The game restarts to use the new type.
 - **LED count:** set it to the number of LEDs on your strip (60 to 288). The default is 288, and on a shorter strip you won't see the exit light until you lower it.
 
 **Building**
